@@ -28,8 +28,15 @@ Newest entries go at the top of the log. Never rewrite someone else's entry; add
 ## Open questions
 
 - No decision approvals pending: Aditya confirmed both people's agreement on 2026-11-19. Remaining GPU/quality/data checks are gates, not pending design approval.
+- Research proposal (not a frozen-decision change), waiting for both people's agreement: weight-space programming on Chotu, `docs/research/weight_space_programming.md`. Starts only after the H200 chain ends.
 
 ## Log
+
+### 2026-11-30 · Adi · Research proposal: weight-space programming
+- Did: wrote `docs/research/weight_space_programming.md`, a research roadmap for editing Chotu's weights with an LLM instead of training. Based on the 2 Nov "Sparks of Weight-Space Programming" post, its released logs, and about 25 follow-up and background papers.
+- Result: the main question is whether an LLM can write chat tuning into base Chotu with no gradients, measured against our real SFT. Five phases with gates and stop rules; the first step is measuring base and chat Chotu on about 300 prompts. Docs only: no code, data, frozen decisions or paid resources touched. The chain's resume check hashes only `scripts/*.py`, `chotu/*.py` and `requirements.txt`, so this doesn't affect a running chain.
+- Next: confirm the H200 chain finished and nothing is billing; both read the roadmap and agree or object before Phase 0.
+- Notes for the other person: proposals are not approvals. Sections 5–8 are the parts to check (question, roadmap, metrics, stop rules); you're pencilled in for the baselines. The "Now" and "Paid resources running" blocks above were not checked in this session.
 
 ### 2026-11-25 · Adi · H200 run resumed
 - Did: resumed the paused instance after the top-up (balance ₹1,560). The first wait loop crashed on a Mac network drop, so it was rewritten to survive one. Two resumes came up but could not be reached: the Mac's Wi-Fi blocked outgoing SSH to unknown hosts (GitHub was allowed) and intercepted port 80. Both machines were paused again (about ₹100 lost). After a Wi-Fi switch, the third resume worked: instance 587426.
