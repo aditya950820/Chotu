@@ -75,46 +75,65 @@ class Workbench:
 
     @torch.no_grad()
     def _with_edit(self, deltas, run):
+        """Run with a candidate edit, then restore the exact original weights.
+
+        Restoring from a copy, not by subtracting: in float32, (w + d) - d is not always w.
+        """
         if deltas:
             check_edit(deltas, self.weights)
-            for name, delta in deltas.items():
-                self.weights[name].add_(delta)
+        saved = {name: self.weights[name].detach().clone() for name in (deltas or {})}
         try:
+            for name, delta in (deltas or {}).items():
+                self.weights[name].add_(delta.to(self.weights[name].dtype))
             return run()
         finally:
-            for name, delta in (deltas or {}).items():
-                self.weights[name].sub_(delta)
+            for name, original in saved.items():
+                self.weights[name].copy_(original)
+
+    def _attempt(self, call, ids, action, **details):
+        """Log every call, including refused or failed ones, with the passes used after it."""
+        try:
+            result = action()
+        except Exception as error:
+            self._log(call=call, ids=ids, ok=False, error=f"{type(error).__name__}: {error}", **details)
+            raise
+        self._log(call=call, ids=ids, ok=True, **details, **({"result": result} if call == "probe" else {}))
+        return result
 
     def probe(self, ids, deltas=None):
         """Generate replies on dev prompts (optionally with a candidate edit) and score them."""
-        self._spend(ids)
+        def action():
+            if deltas:
+                check_edit(deltas, self.weights)  # a refused edit costs no pass
+            self._spend(ids)
 
-        def run():
-            out = []
-            for i in ids:
-                item = self.dev[i]
-                messages, tools = self._inputs(item)
-                text, tokens, ended = generate(self.model, self.tokenizer, messages, tools, item["max_new_tokens"])
-                out.append({"id": i, "reply": text, "ended": ended,
-                            "score": score_item(item, text, tokens, ended, self.bfcl)})
-            return out
-        result = self._with_edit(deltas, run)
-        self._log(call="probe", ids=ids, edited=sorted(deltas or {}), result=result)
-        return result
+            def run():
+                out = []
+                for i in ids:
+                    item = self.dev[i]
+                    messages, tools = self._inputs(item)
+                    text, tokens, ended = generate(self.model, self.tokenizer, messages, tools, item["max_new_tokens"])
+                    out.append({"id": i, "reply": text, "ended": ended,
+                                "score": score_item(item, text, tokens, ended, self.bfcl)})
+                return out
+            return self._with_edit(deltas, run)
+        return self._attempt("probe", list(ids), action, edited=sorted(deltas or {}))
 
-    @torch.inference_mode()
     def hidden_states(self, prompt_id, layers, deltas=None):
         """Residual stream after each requested layer, for the prompt plus the assistant header."""
-        self._spend([prompt_id])
-        messages, tools = self._inputs(self.dev[prompt_id])
-        text = render_conversation(messages, tools) + "<|im_start|>assistant\n"
-        encoded = self.tokenizer(text, return_tensors="pt", add_special_tokens=False)
-        out = self._with_edit(deltas, lambda: self.model(**encoded, output_hidden_states=True).hidden_states)
-        self._log(call="hidden_states", ids=[prompt_id], layers=list(layers), edited=sorted(deltas or {}))
-        tokens = self.tokenizer.convert_ids_to_tokens(encoded.input_ids[0])
-        return tokens, {layer: out[layer][0].clone() for layer in layers}
+        @torch.inference_mode()
+        def action():
+            if deltas:
+                check_edit(deltas, self.weights)
+            self._spend([prompt_id])
+            messages, tools = self._inputs(self.dev[prompt_id])
+            text = render_conversation(messages, tools) + "<|im_start|>assistant\n"
+            encoded = self.tokenizer(text, return_tensors="pt", add_special_tokens=False)
+            out = self._with_edit(deltas, lambda: self.model(**encoded, output_hidden_states=True).hidden_states)
+            tokens = self.tokenizer.convert_ids_to_tokens(encoded.input_ids[0])
+            return tokens, {layer: out[layer][0].clone() for layer in layers}
+        return self._attempt("hidden_states", [prompt_id], action, layers=list(layers), edited=sorted(deltas or {}))
 
     def save(self, deltas, note, name="final"):
-        changed = save_edit(deltas, self.model, self.log_dir / name, note)
-        self._log(call="save", name=name, changed_weights=changed, note=note)
-        return changed
+        return self._attempt("save", [], lambda: save_edit(deltas, self.model, self.log_dir / name, note),
+                             name=name, note=note)

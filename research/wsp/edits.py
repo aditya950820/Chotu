@@ -39,10 +39,12 @@ def check_edit(deltas, params, max_changed=MAX_CHANGED):
             raise EditRefused(f"{name}: non-finite values")
         nonzero = delta != 0
         changed += int(nonzero.sum())
-        if nonzero.all():
-            # A delta proportional to the weight everywhere is just a rescale of the tensor.
-            ratio = delta.double() / weight.double()
-            if torch.isfinite(ratio).all() and torch.allclose(ratio, ratio.flatten()[0].expand_as(ratio), rtol=1e-4, atol=1e-7):
+        # A delta proportional to the weight everywhere is just a rescale of the tensor.
+        # Zero weights stay zero under scaling, so compare only where the weight is nonzero.
+        live = weight.detach() != 0
+        if live.any() and not delta[~live].any() and nonzero[live].all():
+            ratio = delta[live].double() / weight.detach()[live].double()
+            if torch.allclose(ratio, ratio[0].expand_as(ratio), rtol=1e-4, atol=1e-7):
                 raise EditRefused(f"{name}: scaling a whole tensor is not allowed")
     if changed == 0:
         raise EditRefused("edit changes nothing")
@@ -54,10 +56,12 @@ def check_edit(deltas, params, max_changed=MAX_CHANGED):
 def save_edit(deltas, model, folder, note):
     """Check, then write edit.safetensors and edit.json (the editor's own explanation)."""
     params = dict(model.named_parameters())
+    # Check exactly what will be written: float32 can overflow to infinity.
+    deltas = {k: v.detach().contiguous().float().cpu() for k, v in deltas.items()}
     changed = check_edit(deltas, params)
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
-    save_file({k: v.detach().contiguous().float().cpu() for k, v in deltas.items()}, folder / "edit.safetensors")
+    save_file(deltas, folder / "edit.safetensors")
     (folder / "edit.json").write_text(json.dumps({"changed_weights": changed, "tensors": sorted(deltas),
                                                   "note": note}, indent=2) + "\n")
     return changed

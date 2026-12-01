@@ -177,3 +177,54 @@ def test_save_and_apply_edit(tiny, tmp_path):
     assert apply_edit(tiny, tmp_path / "e") == weight.shape[0]
     assert torch.equal(weight.detach(), before + delta)
     assert json.loads((tmp_path / "e/edit.json").read_text())["note"] == "test edit"
+
+
+# ---- review fixes (PR #7) ---------------------------------------------------------------
+
+def test_negative_numbers_keep_their_sign():
+    assert integers("-1, -2, -3") == [-1, -2, -3]
+    assert integers("from 5-10") == [5, 10]
+    assert not counting_score("-1, -2, -3", [1, 2, 3], ended=True)["strict"]
+    assert not arithmetic_score("-32", 32, True)["correct"]
+
+
+def test_counting_rejects_a_longer_list_but_keeps_a_preface():
+    assert not counting_score("1, 2, 3, 4, 5, 6, 7, 8", [5, 6, 7, 8], ended=True)["strict"]
+    assert counting_score("Counting from 5 to 8: 5, 6, 7, 8.", [5, 6, 7, 8], ended=True)["strict"]
+
+
+def test_scaling_with_zero_weights_is_refused(tiny):
+    name = "model.layers.2.mlp.up_proj.weight"
+    weight = torch.arange(6, dtype=torch.float32).reshape(2, 3)  # contains a zero
+    with pytest.raises(EditRefused, match="scaling"):
+        check_edit({name: 0.1 * weight}, {name: weight})
+
+
+def test_save_refuses_values_that_overflow_float32(tiny, tmp_path):
+    name = "model.layers.0.mlp.down_proj.weight"
+    delta = torch.zeros(dict(tiny.named_parameters())[name].shape, dtype=torch.float64)
+    delta[0, 0] = 1e40
+    with pytest.raises(EditRefused, match="non-finite"):
+        save_edit({name: delta}, tiny, tmp_path / "e", "overflow")
+    assert not (tmp_path / "e/edit.safetensors").exists()
+
+
+def test_workbench_restores_exact_weights_and_logs_failures(tiny, tmp_path):
+    from workbench import Workbench, BudgetSpent
+    wb = Workbench.__new__(Workbench)
+    wb.model, wb.weights = tiny, dict(tiny.named_parameters())
+    wb.dev, wb.budget, wb.used, wb.log_dir = {"d": {}}, 1, 0, tmp_path
+    name = "model.layers.0.mlp.down_proj.weight"
+    before = wb.weights[name].detach().clone()
+    delta = torch.zeros_like(before)
+    delta[0, 0] = 33554432.0  # (w + d) - d != w in float32
+    assert wb._with_edit({name: delta}, lambda: wb.weights[name][0, 0].item()) != before[0, 0].item()
+    assert torch.equal(wb.weights[name].detach(), before)
+    with pytest.raises(EditRefused):  # refused edit: logged, and costs no pass
+        wb.probe(["d"], {name: torch.zeros_like(before)})
+    assert wb.used == 0
+    wb.used = 1
+    with pytest.raises(BudgetSpent):
+        wb.probe(["d"])
+    log = [json.loads(line) for line in (tmp_path / "log.jsonl").read_text().splitlines()]
+    assert [entry["ok"] for entry in log] == [False, False]

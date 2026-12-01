@@ -155,7 +155,8 @@ def main():
     if a.limit:
         seen = Counter()
         items = [i for i in items if (seen.update([i["family"]]) or seen[i["family"]] <= a.limit)]
-    bfcl = bfcl_rows(a.bfcl_cache)
+    needs_bfcl = any(i["family"] in ("parallel", "simple") for i in items)
+    bfcl = bfcl_rows(a.bfcl_cache) if needs_bfcl else {}
     rows, start = [], time.time()
     for index, item in enumerate(items, 1):
         if item["family"] in ("parallel", "simple"):

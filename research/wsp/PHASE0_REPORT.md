@@ -9,7 +9,7 @@
 - **A measuring script** for a model, with or without an edit (`measure.py`).
 - **Edit rules** (`edits.py`), the same refusals as the original post: no embedding/output head, no final norm, no whole-tensor scaling, at most 0.5% of weights.
 - **The editor's workbench** (`workbench.py`): free weight reading; budgeted, logged forward passes on dev prompts only.
-- Tests: `tests/test_wsp.py`, 25 passed. The model size test (180,925,056) passes.
+- Tests: `tests/test_wsp.py`, 30 passed. The model size test (180,925,056) passes.
 
 ## Check: the CPU harness reproduces the GPU numbers
 

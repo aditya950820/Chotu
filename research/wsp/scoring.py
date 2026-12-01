@@ -16,17 +16,27 @@ ENUMERATOR = re.compile(r"^\s*\d+[.)]\s+", re.MULTILINE)
 
 
 def integers(text):
-    """Whole numbers in reading order; a decimal such as '3.5' is skipped, not split."""
-    return [int(m) for m in re.findall(r"(?<![\d.])\d+(?:\.\d+)?", text) if "." not in m]
+    """Whole numbers in reading order, with their sign.
+
+    A decimal such as '3.5' is skipped, not split. A minus counts only when it isn't
+    joining two numbers, so "-3" is -3 but the range "5-10" reads as 5 and 10.
+    """
+    return [int(sign + digits) for sign, digits in re.findall(r"(?<![\w.])(-?)(\d+(?:\.\d+)?)", text)
+            if "." not in digits]
+
+
+MAX_PREFACE_NUMBERS = 2
 
 
 def _sequence_at_end(found, expected):
     """True if `expected` occurs contiguously and nothing numeric follows it.
 
-    Numbers before it are allowed, so "Here are the numbers from 5 to 10: 5, 6, ..." passes.
+    Up to two numbers may come before it, so a preface that repeats the range
+    ("Counting from 5 to 10: 5, 6, ...") passes, but a longer list that merely
+    ends with the right numbers ("1, 2, 3, 4, 5, 6, ...") does not.
     """
-    n = len(expected)
-    return any(found[i:i + n] == expected and i + n == len(found) for i in range(len(found) - n + 1))
+    start = len(found) - len(expected)
+    return 0 <= start <= MAX_PREFACE_NUMBERS and found[start:] == expected
 
 
 def counting_score(text, expected, ended):
