@@ -59,6 +59,8 @@ Greedy decoding, fp32, no repetition penalty. ±95% is a rough range from the nu
 - The editor sandbox (a separate Claude session with only the workbench) is not built yet; it's the first step of Phase 1. The baselines (steering direction, LoRA, same-shape gradient fit, random edit) aren't built either.
 - `wsr` (PR #5, Phase 0) was not tried. A thin harness built for our prompts and rules took about 300 lines, and it is easier to audit.
 
+- The strict counting scorer is a rule of thumb. It allows a short preface that repeats the range, and rejects other numbers before the list. Unusual wording can fool it either way, so a person reads the holdout replies of any edit that wins.
+
 ## Reproduce
 
 ```bash

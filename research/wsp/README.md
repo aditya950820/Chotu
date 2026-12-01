@@ -58,4 +58,6 @@ shard dataset. Neither goes in git. A full holdout measurement takes about 15 mi
    of the same size as a control.
 6. **Judging:** holdout only, measured by us, not the editor. An edit "wins" if it beats the best baseline on the
    target metric and every guard stays within its ±95% range of chotu-v1 (bits-per-byte within 0.01).
+   A person also reads the holdout counting replies of any edit that wins, because the strict counting
+   scorer is a rule of thumb and can misjudge unusual wording.
 7. **Stop rule:** if 3 runs don't beat the baselines, stop and write it up as a negative result. Report every run.
