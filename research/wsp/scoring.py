@@ -40,7 +40,8 @@ def _sequence_at_end(text, expected):
     """True if `expected` occurs contiguously and nothing numeric follows it.
 
     A short preface may come first, but only as words: at most two numbers, each one
-    of the range's own ends, and separated from the list by a colon or by words. So
+    of the range's own ends, not a repeat of the list's first item, and separated from
+    the list by a colon or by words other than a list joiner ("and", "or", "then"). So
     "Counting from 5 to 10: 5, 6, ..." passes, while "3, 5, 6, 7, 8" and
     "5, 5, 6, 7, 8" for 5..8 fail.
     """
@@ -52,7 +53,10 @@ def _sequence_at_end(text, expected):
     if start == 0:
         return True
     gap = text[spans[start - 1][2]:spans[start][1]]
-    return set(found[:start]) <= {expected[0], expected[-1]} and bool(re.search(r"[:A-Za-z]", gap))
+    words = set(re.findall(r"[A-Za-z]+", gap.lower())) - {"and", "or", "then"}
+    return (set(found[:start]) <= {expected[0], expected[-1]}
+            and found[start - 1] != expected[0]  # "5 and 5, 6, 7, 8" repeats the list's first item
+            and (":" in gap or bool(words)))
 
 
 def counting_score(text, expected, ended):
