@@ -5,7 +5,7 @@ Newest entries go at the top of the log. Never rewrite someone else's entry; add
 
 ## Now
 
-- **Current session:** weight-space repair of chotu-v1, Phase 0 done (harness + baseline, `research/wsp/PHASE0_REPORT.md`). Next: agree the Phase 1 target (recommended: counting) and protocol, then build the editor sandbox and baselines. Session 7 is still open.
+- **Current session:** weight-space repair of chotu-v1, Phase 0 done (harness + baseline, `research/wsp/PHASE0_REPORT.md`). Phase 1 target: counting (pranay, 2026-12-01). Next: Adi agrees the Phase 1 protocol (`research/wsp/README.md`), then build the editor sandbox and baselines. Session 7 is still open.
 - **Who's on what:**
   - Adi: —
   - Partner (pranay): weight-space repair, Phase 1 (editor sandbox + baselines)
@@ -34,7 +34,8 @@ Newest entries go at the top of the log. Never rewrite someone else's entry; add
 ### 2026-12-01 · pranay · Weight-space repair, Phase 0: harness and chotu-v1 baseline
 - Did: `research/wsp/` (prompt sets, scoring, measure script, edit rules, budgeted editor workbench, README with the Phase 1 protocol) and `tests/test_wsp.py`. 438 frozen prompts: 197 dev (the editor may see), 241 holdout (it never sees); SHA-256 in `sets/manifest.json`, checked by the tests. Holdout counting uses wordings and ranges dev never shows, and includes "Count from 5 to 10." CPU only.
 - Results: CPU replies match the H200 run character for character on all 260 BFCL prompts (parallel 76/200 = 38.0%). Holdout: parallel 40.8% (right number of calls 71.7%), counting exact 3.3% (2/60), simple 70%, chat no-loop 84%, val BPB 1.1333. Parallel failures are mostly wrong arguments (37 of 71), not too few calls (23). Counting fails by treating "count from A to B" as arithmetic (subtract, LCM, "formula"). `pytest tests/test_wsp.py` 30 passed; size test passes.
-- Next: agree the Phase 1 target (recommended: counting; backup: parallel "too few calls") and the protocol in `research/wsp/README.md`, then build the editor sandbox and the baselines (steering direction, LoRA, same-shape gradient fit, random edit).
+- Decided (pranay, 2026-12-01): Phase 1 target is **counting** (backup: parallel "too few calls").
+- Next: Adi agrees the protocol in `research/wsp/README.md`, then build the editor sandbox and the baselines (steering direction, LoRA, same-shape gradient fit, random edit).
 - Notes for the other person: `research/wsp/results/phase0/v1-holdout.json` contains holdout replies, so never copy it into the editor's sandbox. A model download and `val_000.bin` are needed to rerun (not in git).
 
 ### 2026-12-01 · pranay · PROGRESS corrected; weight-space programming review

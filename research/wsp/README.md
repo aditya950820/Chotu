@@ -47,7 +47,7 @@ shard dataset. Neither goes in git. A full holdout measurement takes about 15 mi
 
 ## Phase 1 protocol (proposal; agree before the first editor run)
 
-1. **Target:** one family, picked from `PHASE0_REPORT.md`.
+1. **Target:** counting (chosen by pranay, 2026-12-01, from `PHASE0_REPORT.md`).
 2. **Editor:** a fresh Claude session in a sandbox holding only this folder's `workbench.py`, `edits.py`,
    `scoring.py`, `measure.py`, `sets/dev.jsonl` and the model. No holdout file, no repo, no internet.
 3. **Budgets:** 0 and 25 forward passes, 3 runs each, every run capped at 4 hours. Reading weights is free.
