@@ -1,0 +1,27 @@
+{
+  "salt": "chotu-wsp-phase0-v1",
+  "files": {
+    "dev.jsonl": {
+      "sha256": "11b9a9a181726b9aeb464c2a1243e11ed8ea8510d0add3b41ee80f2db9a3dcdd",
+      "count": 197,
+      "families": {
+        "parallel": 80,
+        "simple": 30,
+        "counting": 60,
+        "arith": 12,
+        "chat": 15
+      }
+    },
+    "holdout.jsonl": {
+      "sha256": "ce7ee00453c959bd124b2b9f2b0f53613e640d83646d329e0a8cc98126c09df3",
+      "count": 241,
+      "families": {
+        "parallel": 120,
+        "simple": 30,
+        "counting": 60,
+        "arith": 12,
+        "chat": 19
+      }
+    }
+  }
+}
