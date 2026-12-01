@@ -5,12 +5,12 @@ Newest entries go at the top of the log. Never rewrite someone else's entry; add
 
 ## Now
 
-- **Current session:** H200 run in progress again since 2026-11-25 11:09 UTC: resumed from pretraining step 14,318 / 18,868, then chat → evals → export → upload, ending with an automatic pause.
+- **Current session:** weight-space repair of chotu-v1, Phase 0 done (harness + baseline, `research/wsp/PHASE0_REPORT.md`). Phase 1 target: counting (pranay, 2026-12-01). Next: Adi agrees the Phase 1 protocol (`research/wsp/README.md`), then build the editor sandbox and baselines. Session 7 is still open.
 - **Who's on what:**
-  - Adi: H200 chain (pretraining → chat → evals → export → upload)
-  - Partner: —
-- **Blocked on:** nothing. Balance ≈ ₹1,440 vs ≈ ₹1,340 needed (thin margin; a small top-up is safer)
-- **Paid resources running:** Jarvis H200 Spot instance **587426** (Running, ~₹219/h, 150 GB storage). Watchdog on Adi's Mac guards it. Private HF repo `magnateadi/chotu-run-backup` holds the checkpoint and logs.
+  - Adi: —
+  - Partner (pranay): weight-space repair, Phase 1 (editor sandbox + baselines)
+- **Blocked on:** nothing. Adi confirmed the repair-first plan (via pranay, 2026-12-01).
+- **Paid resources running:** none known. pranay confirmed on 2026-12-01 that the H200 was paused and removed. The GCP/Nebius launchers added since have not been checked here; check their consoles before assuming nothing bills.
 
 ## Next up
 
@@ -30,6 +30,20 @@ Newest entries go at the top of the log. Never rewrite someone else's entry; add
 - No decision approvals pending: Aditya confirmed both people's agreement on 2026-11-19. Remaining GPU/quality/data checks are gates, not pending design approval.
 
 ## Log
+
+### 2026-12-01 · pranay · Weight-space repair, Phase 0: harness and chotu-v1 baseline
+- Did: `research/wsp/` (prompt sets, scoring, measure script, edit rules, budgeted editor workbench, README with the Phase 1 protocol) and `tests/test_wsp.py`. 438 frozen prompts: 197 dev (the editor may see), 241 holdout (it never sees); SHA-256 in `sets/manifest.json`, checked by the tests. Holdout counting uses wordings and ranges dev never shows, and includes "Count from 5 to 10." CPU only.
+- Results: CPU replies match the H200 run character for character on all 260 BFCL prompts (parallel 76/200 = 38.0%). Holdout: parallel 40.8% (right number of calls 71.7%), counting exact 3.3% (2/60), simple 70%, chat no-loop 84%, val BPB 1.1333. Parallel failures are mostly wrong arguments (37 of 71), not too few calls (23). Counting fails by treating "count from A to B" as arithmetic (subtract, LCM, "formula"). `pytest tests/test_wsp.py` 30 passed; size test passes.
+- Decided (pranay, 2026-12-01): Phase 1 target is **counting** (backup: parallel "too few calls").
+- Next: Adi agrees the protocol in `research/wsp/README.md`, then build the editor sandbox and the baselines (steering direction, LoRA, same-shape gradient fit, random edit).
+- Notes for the other person: `research/wsp/results/phase0/v1-holdout.json` contains holdout replies, so never copy it into the editor's sandbox. A model download and `val_000.bin` are needed to rerun (not in git).
+
+### 2026-12-01 · pranay · PROGRESS corrected; weight-space programming review
+- Did: corrected "Now": the H200 is paused and removed (pranay), the chain finished and chotu-v1 is on HF. Reviewed PR #5 (weight-space programming roadmap).
+- Results: no frozen decision is affected. Concerns raised: (1) the chat markers never appeared in pretraining, so their tied embedding rows in base Chotu are untrained, but the harness forbids editing the embedding; (2) Claude time is not budgeted (the original runs took 8 to 20 h each); (3) Session 7 is still open.
+- Decided (pranay, 2026-12-01): both, repair first. Phase 1 repairs one measured weak spot in chat-tuned chotu-v1 (e.g. parallel tool calls at 38%, or counting); the base-to-chat blind test runs only if the repair beats the baselines. Claude-time budget: Phase 0 about 1 day; Phase 1 is 6 editor runs capped at 4 h each (about 24 h); stop if 3 runs beat no baseline.
+- Next: Adi confirms this change of order to PR #5, then Phase 0 (harness and ~300-prompt measurement of chotu-v1, on CPU).
+- Notes for the other person: pranay wants to go ahead with this; please read PR #5 sections 5 to 8 and the concerns above.
 
 ### 2026-11-25 · Adi · H200 run resumed
 - Did: resumed the paused instance after the top-up (balance ₹1,560). The first wait loop crashed on a Mac network drop, so it was rewritten to survive one. Two resumes came up but could not be reached: the Mac's Wi-Fi blocked outgoing SSH to unknown hosts (GitHub was allowed) and intercepted port 80. Both machines were paused again (about ₹100 lost). After a Wi-Fi switch, the third resume worked: instance 587426.
