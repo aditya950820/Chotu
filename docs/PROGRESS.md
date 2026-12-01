@@ -5,12 +5,12 @@ Newest entries go at the top of the log. Never rewrite someone else's entry; add
 
 ## Now
 
-- **Current session:** H200 run in progress again since 2026-11-25 11:09 UTC: resumed from pretraining step 14,318 / 18,868, then chat → evals → export → upload, ending with an automatic pause.
+- **Current session:** v1 chain finished (chat-tuned model in private HF `magnateadi/chotu-v1`). Next: Session 7, and deciding on the weight-space programming proposal (PR #5).
 - **Who's on what:**
-  - Adi: H200 chain (pretraining → chat → evals → export → upload)
-  - Partner: —
-- **Blocked on:** nothing. Balance ≈ ₹1,440 vs ≈ ₹1,340 needed (thin margin; a small top-up is safer)
-- **Paid resources running:** Jarvis H200 Spot instance **587426** (Running, ~₹219/h, 150 GB storage). Watchdog on Adi's Mac guards it. Private HF repo `magnateadi/chotu-run-backup` holds the checkpoint and logs.
+  - Adi: —
+  - Partner (pranay): weight-space programming, scoping the first experiment
+- **Blocked on:** both people agreeing to the PR #5 proposal before Phase 0.
+- **Paid resources running:** none known. pranay confirmed on 2026-12-01 that the H200 was paused and removed. The GCP/Nebius launchers added since have not been checked here; check their consoles before assuming nothing bills.
 
 ## Next up
 
@@ -30,6 +30,12 @@ Newest entries go at the top of the log. Never rewrite someone else's entry; add
 - No decision approvals pending: Aditya confirmed both people's agreement on 2026-11-19. Remaining GPU/quality/data checks are gates, not pending design approval.
 
 ## Log
+
+### 2026-12-01 · pranay · PROGRESS corrected; weight-space programming review
+- Did: corrected "Now": the H200 is paused and removed (pranay), the chain finished and chotu-v1 is on HF. Reviewed PR #5 (weight-space programming roadmap).
+- Results: no frozen decision is affected. Concerns raised: (1) the chat markers never appeared in pretraining, so their tied embedding rows in base Chotu are untrained, but the harness forbids editing the embedding; (2) Claude time is not budgeted (the original runs took 8 to 20 h each); (3) Session 7 is still open.
+- Next: agree what "improve the model" targets (repair chotu-v1 vs the base-to-chat blind test), then Phase 0.
+- Notes for the other person: pranay wants to go ahead with this; please read PR #5 sections 5 to 8 and the concerns above.
 
 ### 2026-11-25 · Adi · H200 run resumed
 - Did: resumed the paused instance after the top-up (balance ₹1,560). The first wait loop crashed on a Mac network drop, so it was rewritten to survive one. Two resumes came up but could not be reached: the Mac's Wi-Fi blocked outgoing SSH to unknown hosts (GitHub was allowed) and intercepted port 80. Both machines were paused again (about ₹100 lost). After a Wi-Fi switch, the third resume worked: instance 587426.
