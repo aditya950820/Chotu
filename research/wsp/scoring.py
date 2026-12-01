@@ -32,11 +32,14 @@ def _sequence_at_end(found, expected):
     """True if `expected` occurs contiguously and nothing numeric follows it.
 
     Up to two numbers may come before it, so a preface that repeats the range
-    ("Counting from 5 to 10: 5, 6, ...") passes, but a longer list that merely
-    ends with the right numbers ("1, 2, 3, 4, 5, 6, ...") does not.
+    ("Counting from 5 to 10: 5, 6, ...") passes. But those numbers must not lead
+    into the list: "1, 2, 3, ..., 8" or "3, 4, 5, 6, 7, 8" for 5..8 fail.
     """
     start = len(found) - len(expected)
-    return 0 <= start <= MAX_PREFACE_NUMBERS and found[start:] == expected
+    if not (0 <= start <= MAX_PREFACE_NUMBERS and found[start:] == expected):
+        return False
+    step = expected[1] - expected[0] if len(expected) > 1 else 1
+    return start == 0 or found[start - 1] != expected[0] - step
 
 
 def counting_score(text, expected, ended):

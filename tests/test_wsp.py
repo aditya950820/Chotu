@@ -190,6 +190,9 @@ def test_negative_numbers_keep_their_sign():
 
 def test_counting_rejects_a_longer_list_but_keeps_a_preface():
     assert not counting_score("1, 2, 3, 4, 5, 6, 7, 8", [5, 6, 7, 8], ended=True)["strict"]
+    assert not counting_score("3, 4, 5, 6, 7, 8", [5, 6, 7, 8], ended=True)["strict"]
+    assert not counting_score("12, 11, 10, 9", [11, 10, 9], ended=True)["strict"]
+    assert counting_score("Counting down from 11 to 9: 11, 10, 9", [11, 10, 9], ended=True)["strict"]
     assert counting_score("Counting from 5 to 8: 5, 6, 7, 8.", [5, 6, 7, 8], ended=True)["strict"]
 
 
