@@ -15,30 +15,44 @@ from chotu.tool_eval import bfcl_call_matches, bfcl_score
 ENUMERATOR = re.compile(r"^\s*\d+[.)]\s+", re.MULTILINE)
 
 
-def integers(text):
-    """Whole numbers in reading order, with their sign.
+NUMBER = re.compile(r"(?<![\w.])(-?)(\d+(?:\.\d+)?)")
+
+
+def _number_spans(text):
+    """(value, start, end) for each whole number, with its sign.
 
     A decimal such as '3.5' is skipped, not split. A minus counts only when it isn't
     joining two numbers, so "-3" is -3 but the range "5-10" reads as 5 and 10.
     """
-    return [int(sign + digits) for sign, digits in re.findall(r"(?<![\w.])(-?)(\d+(?:\.\d+)?)", text)
-            if "." not in digits]
+    return [(int(m.group(1) + m.group(2)), m.start(), m.end()) for m in NUMBER.finditer(text)
+            if "." not in m.group(2)]
+
+
+def integers(text):
+    """Whole numbers in reading order, with their sign."""
+    return [value for value, _, _ in _number_spans(text)]
 
 
 MAX_PREFACE_NUMBERS = 2
 
 
-def _sequence_at_end(found, expected):
+def _sequence_at_end(text, expected):
     """True if `expected` occurs contiguously and nothing numeric follows it.
 
-    The only numbers allowed before it are the range's own two ends, so a preface
-    that repeats the request ("Counting from 5 to 10: 5, 6, ...") passes, while
-    any extra number in front ("3, 5, 6, 7, 8" for 5..8) fails.
+    A short preface may come first, but only as words: at most two numbers, each one
+    of the range's own ends, and separated from the list by a colon or by words. So
+    "Counting from 5 to 10: 5, 6, ..." passes, while "3, 5, 6, 7, 8" and
+    "5, 5, 6, 7, 8" for 5..8 fail.
     """
+    spans = _number_spans(text)
+    found = [value for value, _, _ in spans]
     start = len(found) - len(expected)
     if not (0 <= start <= MAX_PREFACE_NUMBERS and found[start:] == expected):
         return False
-    return set(found[:start]) <= {expected[0], expected[-1]}
+    if start == 0:
+        return True
+    gap = text[spans[start - 1][2]:spans[start][1]]
+    return set(found[:start]) <= {expected[0], expected[-1]} and bool(re.search(r"[:A-Za-z]", gap))
 
 
 def counting_score(text, expected, ended):
@@ -47,8 +61,9 @@ def counting_score(text, expected, ended):
     A correctly numbered list ("1. 5\\n2. 6") also passes: line enumerators are removed
     in a second reading. lenient: the sequence appears anywhere.
     """
-    readings = [integers(text), integers(ENUMERATOR.sub("", text))]
-    strict = ended and any(_sequence_at_end(r, expected) for r in readings)
+    texts = [text, ENUMERATOR.sub("", text)]
+    readings = [integers(t) for t in texts]
+    strict = ended and any(_sequence_at_end(t, expected) for t in texts)
     n = len(expected)
     lenient = any(r[i:i + n] == expected for r in readings for i in range(len(r) - n + 1))
     return {"strict": bool(strict), "lenient": bool(lenient), "ended": bool(ended)}
