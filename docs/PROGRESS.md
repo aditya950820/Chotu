@@ -34,7 +34,8 @@ Newest entries go at the top of the log. Never rewrite someone else's entry; add
 ### 2026-12-01 · pranay · PROGRESS corrected; weight-space programming review
 - Did: corrected "Now": the H200 is paused and removed (pranay), the chain finished and chotu-v1 is on HF. Reviewed PR #5 (weight-space programming roadmap).
 - Results: no frozen decision is affected. Concerns raised: (1) the chat markers never appeared in pretraining, so their tied embedding rows in base Chotu are untrained, but the harness forbids editing the embedding; (2) Claude time is not budgeted (the original runs took 8 to 20 h each); (3) Session 7 is still open.
-- Next: agree what "improve the model" targets (repair chotu-v1 vs the base-to-chat blind test), then Phase 0.
+- Decided (pranay, 2026-12-01): both, repair first. Phase 1 repairs one measured weak spot in chat-tuned chotu-v1 (e.g. parallel tool calls at 38%, or counting); the base-to-chat blind test runs only if the repair beats the baselines. Claude-time budget: Phase 0 about 1 day; Phase 1 is 6 editor runs capped at 4 h each (about 24 h); stop if 3 runs beat no baseline.
+- Next: Adi confirms this change of order to PR #5, then Phase 0 (harness and ~300-prompt measurement of chotu-v1, on CPU).
 - Notes for the other person: pranay wants to go ahead with this; please read PR #5 sections 5 to 8 and the concerns above.
 
 ### 2026-11-25 · Adi · H200 run resumed
